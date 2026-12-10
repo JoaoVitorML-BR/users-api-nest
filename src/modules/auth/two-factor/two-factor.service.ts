@@ -114,7 +114,7 @@ export class TwoFactorService {
 
     const isPasswordMatch = await bcrypt.compare(
       dto.password,
-      fullUser.password,
+      fullUser.password ?? '',
     );
     if (!isPasswordMatch) {
       this.logger.warn(

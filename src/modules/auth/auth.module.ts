@@ -11,6 +11,8 @@ import { parseExpiresInToSeconds } from 'src/common/utils/time.util';
 import { PasswordResetModule } from './password-reset/password-reset.module';
 import { TwoFactorController } from './two-factor/two-factor.controller';
 import { TwoFactorService } from './two-factor/two-factor.service';
+import { GoogleAuthService } from './google/google-auth.service';
+import { GoogleSignInUseCase } from './google/google-sign-in.use-case';
 
 @Module({
   imports: [
@@ -38,7 +40,14 @@ import { TwoFactorService } from './two-factor/two-factor.service';
     }),
   ],
   controllers: [AuthController, TwoFactorController],
-  providers: [AuthService, AuthSignInUseCase, TwoFactorService, JwtStrategy],
+  providers: [
+    AuthService,
+    AuthSignInUseCase,
+    TwoFactorService,
+    JwtStrategy,
+    GoogleAuthService,
+    GoogleSignInUseCase,
+  ],
   exports: [AuthService, TwoFactorService],
 })
 export class AuthModule {}

@@ -20,11 +20,17 @@ import {
   ApiEnvelopeResponse,
   ApiErrorEnvelopeResponse,
 } from 'src/common/swagger/api-envelope-response.decorator';
+import { GoogleSignInDto } from './google/dto/google-sign-in.dto';
+import { ResponseGoogleAuthDto } from './google/dto/response-google-auth.dto';
+import { GoogleSignInUseCase } from './google/google-sign-in.use-case';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authUseCase: AuthSignInUseCase) {}
+  constructor(
+    private readonly authUseCase: AuthSignInUseCase,
+    private readonly googleSignInUseCase: GoogleSignInUseCase,
+  ) {}
 
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -114,6 +120,43 @@ export class AuthController {
       code: 'SUCCESS',
       message: 'Logout successful',
       data: null,
+    };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('google')
+  @ApiOperation({
+    summary:
+      'Authenticates or registers a user via Google ID Token (obtained from Google Identity Services on the frontend).',
+  })
+  @ApiBody({ type: GoogleSignInDto })
+  @ApiEnvelopeResponse({
+    status: HttpStatus.OK,
+    description: 'Google authentication successful.',
+    type: ResponseGoogleAuthDto,
+  })
+  @ApiErrorEnvelopeResponse(
+    HttpStatus.UNAUTHORIZED,
+    'Invalid or expired Google ID Token.',
+    'UNAUTHORIZED',
+    'Unauthorized',
+  )
+  @ApiErrorEnvelopeResponse(
+    HttpStatus.CONFLICT,
+    'An account with this email already exists with a different provider.',
+    'CONFLICT',
+    'Conflict',
+  )
+  async googleSignIn(@Body() dto: GoogleSignInDto) {
+    const data = await this.googleSignInUseCase.execute(dto.idToken);
+
+    return {
+      statusCode: HttpStatus.OK,
+      status: true,
+      code: 'SUCCESS',
+      message: 'Google authentication successful',
+      data,
     };
   }
 }

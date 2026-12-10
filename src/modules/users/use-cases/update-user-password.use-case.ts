@@ -66,7 +66,7 @@ export class UpdatePasswordUseCase {
 
     const isPasswordValid = await bcrypt.compare(
       data.currentPassword,
-      user.password,
+      user.password ?? '',
     );
     if (!isPasswordValid) {
       this.logger.warn(
