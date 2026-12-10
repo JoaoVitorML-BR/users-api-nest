@@ -4,6 +4,7 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { randomInt } from 'crypto';
 import { GoogleAuthService } from './google-auth.service';
 import { UserService } from 'src/modules/users/user.service';
 import { AuthService } from '../auth.service';
@@ -149,10 +150,10 @@ export class GoogleSignInUseCase {
     if (!candidate) {
       return base.length >= 5
         ? base
-        : base + Math.floor(1000 + Math.random() * 9000).toString();
+        : base + randomInt(1000, 10000).toString();
     }
 
-    const suffix = Math.floor(1000 + Math.random() * 9000).toString();
+    const suffix = randomInt(1000, 10000).toString();
     return `${base.slice(0, 11)}${suffix}`;
   }
 }
