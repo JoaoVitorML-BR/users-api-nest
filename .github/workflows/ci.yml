@@ -128,6 +128,7 @@ jobs:
       DB_NAME: auth_test
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      GOOGLE_CLIENT_ID: ci-google-client-id
       JWT_SECRET: test-secret-apenas-para-ci
       JWT_EXPIRES_IN: 15m
     steps:

@@ -148,9 +148,7 @@ export class GoogleSignInUseCase {
 
     const candidate = await this.userService.findByUsername(base);
     if (!candidate) {
-      return base.length >= 5
-        ? base
-        : base + randomInt(1000, 10000).toString();
+      return base.length >= 5 ? base : base + randomInt(1000, 10000).toString();
     }
 
     const suffix = randomInt(1000, 10000).toString();
