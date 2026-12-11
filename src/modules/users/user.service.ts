@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Not, Repository, UpdateResult } from 'typeorm';
 import { PageOptionsDto } from './dto/page-options.dto';
 
-import { ROLE } from './user.entity';
+import { AUTH_PROVIDER, ROLE } from './user.entity';
 
 @Injectable()
 export class UserService {
@@ -157,7 +157,7 @@ export class UserService {
     name: string;
     username: string;
     email: string;
-    password: string;
+    password: string | null;
     role: ROLE;
   }) {
     try {
@@ -302,6 +302,97 @@ export class UserService {
         throw _error;
       }
       throw new Error('Failed to update two factor authentication status');
+    }
+  }
+
+  async findByGoogleId(googleId: string) {
+    try {
+      return await this.userEntity.findOne({
+        select: [
+          'id',
+          'name',
+          'username',
+          'email',
+          'role',
+          'isActive',
+          'authProvider',
+          'googleId',
+          'createdAt',
+          'updatedAt',
+        ],
+        where: { googleId },
+      });
+    } catch (_error) {
+      throw new Error('Failed to fetch user by Google ID');
+    }
+  }
+
+  async findByEmailForAuth(email: string) {
+    try {
+      return await this.userEntity.findOne({
+        select: [
+          'id',
+          'name',
+          'username',
+          'email',
+          'role',
+          'isActive',
+          'authProvider',
+          'googleId',
+          'emailConfirmed',
+          'createdAt',
+          'updatedAt',
+        ],
+        where: { email },
+      });
+    } catch (_error) {
+      throw new Error('Failed to fetch user by email for auth');
+    }
+  }
+
+  async createGoogleUser(data: {
+    name: string;
+    username: string;
+    email: string;
+    googleId: string;
+  }) {
+    try {
+      const user = this.userEntity.create({
+        ...data,
+        password: null,
+        role: ROLE.USER,
+        authProvider: AUTH_PROVIDER.GOOGLE,
+        emailConfirmed: true,
+        isActive: true,
+      });
+      const savedUser = await this.userEntity.save(user);
+      const {
+        password: _password,
+        refreshToken: _refreshToken,
+        twoFactorSecret: _twoFactorSecret,
+        ...safeUser
+      } = savedUser;
+      return safeUser;
+    } catch (_error) {
+      throw new Error('Failed to create Google user');
+    }
+  }
+
+  async linkGoogleAccount(userId: string, googleId: string) {
+    try {
+      const updateResult = await this.userEntity.update(userId, {
+        googleId,
+        authProvider: AUTH_PROVIDER.GOOGLE,
+      });
+      if (updateResult.affected === 0) {
+        throw new NotFoundException('User not found');
+      }
+      return true;
+    } catch (_error) {
+      if (_error instanceof NotFoundException) {
+        throw _error;
+      }
+      throw new Error('Failed to link Google account');
     }
   }
 }

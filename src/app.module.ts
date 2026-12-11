@@ -59,7 +59,7 @@ const shouldSynchronizeSchema =
             database: process.env.DB_DATABASE,
             entities: [User, EmailConfirmation, ResetPasswordToken],
             synchronize: shouldSynchronizeSchema,
-            logging: true,
+            logging: false,
           },
     ),
     UsersModule,

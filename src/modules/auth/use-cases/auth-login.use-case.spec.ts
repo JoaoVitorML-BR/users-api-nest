@@ -10,6 +10,7 @@ import {
   compareRefreshToken,
   hashRefreshToken,
 } from '../utils/refresh-token.util';
+import { AUTH_PROVIDER, ROLE } from '../../users/user.entity';
 
 jest.mock('bcrypt');
 
@@ -215,6 +216,77 @@ describe('AuthSignInUseCase', () => {
         UnauthorizedException,
       );
       await expect(useCase.signIn(signInDto)).rejects.toThrow('User incorrect');
+    });
+
+    it('should only suggest Google sign-in for accounts using the Google provider', async () => {
+      mockUserService.findByUsernameOrEmail.mockResolvedValue({
+        id: '123',
+        username: 'googleuser',
+        authProvider: AUTH_PROVIDER.GOOGLE,
+        googleId: 'google-sub-123',
+        password: null,
+      });
+
+      await expect(
+        useCase.signIn({ login: 'googleuser', password: 'password123' }),
+      ).rejects.toThrow(
+        'This account uses Google Sign-In. Please sign in with Google.',
+      );
+      expect(bcrypt.compare).not.toHaveBeenCalled();
+    });
+
+    it('should allow a linked Google account to use its existing local password', async () => {
+      const mockUser = {
+        id: '123',
+        username: 'linkeduser',
+        email: 'linkeduser@example.com',
+        name: 'Linked User',
+        role: ROLE.ADMIN_MASTER,
+        authProvider: AUTH_PROVIDER.GOOGLE,
+        googleId: 'google-sub-123',
+        password: '$2b$10$hashedPassword',
+        isActive: true,
+        emailConfirmed: true,
+        isTwoFactorEnabled: false,
+      };
+      mockUserService.findByUsernameOrEmail.mockResolvedValue(mockUser);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      mockAuthService.generateAccessToken.mockReturnValue({
+        accessToken: 'mock.access.token',
+        refreshToken: 'mock.refresh.token',
+        expiresIn: 3600,
+      });
+
+      const result = await useCase.signIn({
+        login: 'linkeduser',
+        password: 'password123',
+      });
+
+      expect(bcrypt.compare).toHaveBeenCalledWith(
+        'password123',
+        '$2b$10$hashedPassword',
+      );
+      expect(result.user).toMatchObject({
+        id: '123',
+        role: ROLE.ADMIN_MASTER,
+      });
+    });
+
+    it('should reject a local admin without a stored password instead of treating it as Google', async () => {
+      mockUserService.findByUsernameOrEmail.mockResolvedValue({
+        id: '123',
+        username: 'localadmin',
+        role: ROLE.ADMIN_MASTER,
+        authProvider: AUTH_PROVIDER.LOCAL,
+        googleId: null,
+        password: null,
+      });
+
+      await expect(
+        useCase.signIn({ login: 'localadmin', password: 'password123' }),
+      ).rejects.toThrow('Invalid credentials or password');
+      expect(bcrypt.compare).not.toHaveBeenCalled();
+      expect(mockAuthService.generateAccessToken).not.toHaveBeenCalled();
     });
 
     it('should throw UnauthorizedException if password is incorrect', async () => {

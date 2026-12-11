@@ -17,6 +17,7 @@ import {
   compareRefreshToken,
   hashRefreshToken,
 } from '../utils/refresh-token.util';
+import { AUTH_PROVIDER } from 'src/modules/users/user.entity';
 
 @Injectable()
 export class AuthSignInUseCase {
@@ -43,6 +44,22 @@ export class AuthSignInUseCase {
     if (!userExists) {
       this.logger.warn(`Login failed: user not found for login ${login}`);
       throw new UnauthorizedException('User incorrect');
+    }
+
+    if (!userExists.password) {
+      if (userExists.authProvider === AUTH_PROVIDER.GOOGLE) {
+        this.logger.warn(
+          `Login rejected: user id ${userExists.id} has no local password (Google account)`,
+        );
+        throw new UnauthorizedException(
+          'This account uses Google Sign-In. Please sign in with Google.',
+        );
+      }
+
+      this.logger.warn(
+        `Login rejected: local user id ${userExists.id} has no password configured`,
+      );
+      throw new UnauthorizedException('Invalid credentials or password');
     }
 
     const passwordMatch = await bcrypt.compare(password, userExists.password);

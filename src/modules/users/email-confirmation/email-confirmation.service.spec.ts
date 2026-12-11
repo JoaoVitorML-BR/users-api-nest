@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EmailConfirmationService } from './email-confirmation.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { EmailConfirmation } from './email-confirmation.entity';
-import { ROLE, User } from '../user.entity';
+import { AUTH_PROVIDER, ROLE, User } from '../user.entity';
 import { ConfigService } from '@nestjs/config';
 
 describe('EmailConfirmationService', () => {
@@ -30,6 +30,8 @@ describe('EmailConfirmationService', () => {
     isActive: false,
     isTwoFactorEnabled: false,
     twoFactorSecret: null,
+    authProvider: AUTH_PROVIDER.LOCAL,
+    googleId: null,
     emailConfirmation: null,
     createdAt: new Date(),
     updatedAt: new Date(),

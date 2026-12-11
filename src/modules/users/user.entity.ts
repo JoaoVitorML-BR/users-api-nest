@@ -14,6 +14,11 @@ export enum ROLE {
   USER = 'user',
 }
 
+export enum AUTH_PROVIDER {
+  LOCAL = 'local',
+  GOOGLE = 'google',
+}
+
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -31,8 +36,8 @@ export class User {
   @Column({ type: 'boolean', default: false })
   emailConfirmed: boolean;
 
-  @Column({ type: 'varchar' })
-  password: string;
+  @Column({ type: 'varchar', nullable: true })
+  password: string | null;
 
   @Column({ type: 'simple-enum', enum: ROLE, default: ROLE.USER })
   role: ROLE;
@@ -48,6 +53,16 @@ export class User {
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   twoFactorSecret: string | null;
+
+  @Column({
+    type: 'simple-enum',
+    enum: AUTH_PROVIDER,
+    default: AUTH_PROVIDER.LOCAL,
+  })
+  authProvider: AUTH_PROVIDER;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, unique: true })
+  googleId: string | null;
 
   @OneToOne(() => EmailConfirmation, (ec) => ec.user, {
     nullable: true,
